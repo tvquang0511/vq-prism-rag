@@ -1,0 +1,40 @@
+name: Daily KB Sync
+
+on:
+  schedule:
+    - cron: "0 0 * * *"
+  workflow_dispatch:
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build Docker image
+        run: docker build -t vq-prism-rag .
+
+      - name: Run daily delta sync container
+        env:
+          AI_PROVIDER: gemini
+          API_KEY: ${{ secrets.API_KEY }}
+          VECTOR_STORE_ID: ${{ secrets.VECTOR_STORE_ID }}
+          ARTICLES_LIMIT: "40"
+        run: |
+          mkdir -p artifacts
+          docker run --rm \
+            -e AI_PROVIDER \
+            -e API_KEY \
+            -e VECTOR_STORE_ID \
+            -e ARTICLES_LIMIT \
+            -v "${{ github.workspace }}/artifacts:/app/artifacts" \
+            vq-prism-rag main.py --summary-file /app/artifacts/last_run_summary.json
+
+      - name: Upload run summary artifact
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: daily-sync-summary
+          path: artifacts/last_run_summary.json
+          if-no-files-found: ignore

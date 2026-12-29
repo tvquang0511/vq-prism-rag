@@ -39,7 +39,7 @@ python main.py
 ### Docker
 ```bash
 docker build -t vq-prism-rag .
-docker run --rm -e API_KEY=your_key -e VECTOR_STORE_ID=your_store_id vq-prism-rag
+docker run --rm -e API_KEY=your_key -e VECTOR_STORE_ID=your_store_id vq-prism-rag main.py
 ```
 
 ### Tests
@@ -51,15 +51,15 @@ pytest -v
 
 ## 3. Chunking & Delta Strategy
 
-- **Chunking Strategy:** `max_tokens_per_chunk = 512`, `max_overlap_tokens = 128` (25% overlap) via Gemini File Search `WhiteSpaceConfig` to preserve complete troubleshooting steps and cross-chunk context. Every document embeds `Article URL:` in its header for accurate citations.
-- **Delta Detection:** Cleaned Markdown files are hashed with SHA-256 and compared against remote File Search Store state (`<article_id>__<hash>__<slug>.md`), classifying each article as `added`, `updated` (delete old + upload new), or `skipped` without relying on local persistent disk.
+- **Normalization & Chunking:** Strips nav/ads/anchor TOCs/trailing `Related Articles`, resolves relative links, preserves fenced code languages, and chunks via Gemini `WhiteSpaceConfig` (`max_tokens_per_chunk = 512`, `max_overlap_tokens = 128`, 25% overlap). Long articles receive section-level `Article URL:` anchors at upload time so every retrieved chunk retains its canonical citation URL.
+- **Stateless Atomic Delta Sync:** Cleaned Markdown files are hashed with SHA-256 and compared against remote File Search Store state (`<article_id>__<hash>__<slug>.md`). Updates upload the new version **before** deleting the old document to prevent data loss, with exponential backoff retries and automatic duplicate pruning.
 
 ---
 
 ## 4. Daily Job Deployment & Logs
 
-- **Schedule:** Once daily (`0 0 * * *`) on `<Cloud Platform>`
-- **Daily Job Logs:** *(Add public log URL after deployment)*
+- **Schedule:** Once daily (`0 0 * * *`) via Docker container in `.github/workflows/daily-sync.yml`
+- **Daily Job Logs:** *(Add GitHub Actions run URL after triggering workflow)*
 
 ---
 
