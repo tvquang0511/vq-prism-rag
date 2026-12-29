@@ -8,7 +8,7 @@ Automated daily knowledge-base ingestion pipeline: fetches Help Center articles 
 
 ### Prerequisites
 - Python 3.11+ or Docker
-- API Key for OpenAI or Google Gemini + a target Vector Store ID
+- API Key for Google Gemini + a target File Search Store ID (or leave empty to auto-create)
 
 ### Environment Variables
 ```bash
@@ -17,10 +17,12 @@ cp .env.sample .env
 
 | Variable | Description | Default |
 | :--- | :--- | :--- |
-| `AI_PROVIDER` | AI platform (`openai` or `gemini`) | `openai` |
+| `AI_PROVIDER` | AI platform (`gemini`) | `gemini` |
 | `API_KEY` | Provider API key | *(required)* |
-| `VECTOR_STORE_ID` | Target Vector Store ID | *(required)* |
+| `VECTOR_STORE_ID` | Target Gemini File Search Store ID | *(auto-created if empty)* |
 | `ARTICLES_LIMIT` | Number of articles to fetch (`>= 30`) | `40` |
+| `MAX_CHUNK_TOKENS` | Max tokens per chunk | `512` |
+| `CHUNK_OVERLAP_TOKENS` | Overlap tokens between adjacent chunks | `128` |
 
 ---
 
@@ -49,8 +51,8 @@ pytest -v
 
 ## 3. Chunking & Delta Strategy
 
-- **Chunking Strategy:** `max_chunk_size_tokens = 800`, `chunk_overlap_tokens = 200` (25% overlap) to preserve full troubleshooting steps and cross-chunk context. Every document embeds `Article URL:` in its header for accurate citations.
-- **Delta Detection:** Cleaned Markdown files are hashed with SHA-256 and compared against remote Vector Store state (`<article_id>__<hash>.md`), classifying each article as `added`, `updated`, or `skipped` without relying on local persistent disk.
+- **Chunking Strategy:** `max_tokens_per_chunk = 512`, `max_overlap_tokens = 128` (25% overlap) via Gemini File Search `WhiteSpaceConfig` to preserve complete troubleshooting steps and cross-chunk context. Every document embeds `Article URL:` in its header for accurate citations.
+- **Delta Detection:** Cleaned Markdown files are hashed with SHA-256 and compared against remote File Search Store state (`<article_id>__<hash>__<slug>.md`), classifying each article as `added`, `updated` (delete old + upload new), or `skipped` without relying on local persistent disk.
 
 ---
 
