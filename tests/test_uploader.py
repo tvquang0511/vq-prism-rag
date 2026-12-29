@@ -1,4 +1,4 @@
-"""Unit tests for uploader utilities and delta application flow."""
+"""Unit tests for uploader utilities and atomic delta application flow."""
 
 from typing import Dict, List
 
@@ -14,18 +14,17 @@ from src.uploader import (
 
 class _FakeUploader(VectorStoreUploader):
     def __init__(self) -> None:
-        self.uploaded: List[tuple[int, str]] = []
-        self.deleted: List[str] = []
+        self.events: List[tuple[str, str]] = []
 
     def list_remote_files(self) -> Dict[int, RemoteFileRecord]:
         return {}
 
     def upload_article(self, article: CleanedArticle, content_hash: str) -> int:
-        self.uploaded.append((article.article_id, content_hash))
+        self.events.append(("upload", f"{article.article_id}:{content_hash}"))
         return 3
 
     def delete_remote_file(self, remote_file_id: str) -> None:
-        self.deleted.append(remote_file_id)
+        self.events.append(("delete", remote_file_id))
 
 
 def _make_article(article_id: int, markdown: str) -> CleanedArticle:
@@ -56,7 +55,7 @@ def test_estimate_chunk_count() -> None:
     assert estimate_chunk_count(long_text, max_tokens=512, overlap_tokens=128) == 3
 
 
-def test_apply_delta_deletes_old_and_uploads_added_and_updated() -> None:
+def test_apply_delta_uploads_new_before_deleting_old_on_update() -> None:
     a_added = _make_article(1, "new")
     a_updated = _make_article(2, "updated")
     a_skipped = _make_article(3, "same")
@@ -81,5 +80,9 @@ def test_apply_delta_deletes_old_and_uploads_added_and_updated() -> None:
     assert stats.skipped == 1
     assert stats.files_embedded == 2
     assert stats.chunks_embedded == 6
-    assert uploader.deleted == ["stores/s/documents/old-2"]
-    assert uploader.uploaded == [(1, "aaaaaaaaaaaa"), (2, "bbbbbbbbbbbb")]
+    # Verify atomic order: upload new version of article 2 BEFORE deleting old-2
+    assert uploader.events == [
+        ("upload", "1:aaaaaaaaaaaa"),
+        ("upload", "2:bbbbbbbbbbbb"),
+        ("delete", "stores/s/documents/old-2"),
+    ]
