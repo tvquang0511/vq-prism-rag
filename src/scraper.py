@@ -72,12 +72,17 @@ def _get_json_with_retry(
     raise RuntimeError(f"Failed to fetch {url} after {MAX_RETRIES} attempts") from last_error
 
 
-def fetch_articles(base_url: str, limit: int = 40) -> List[RawArticle]:
+def fetch_articles(
+    base_url: str,
+    limit: int = 40,
+    extra_search_queries: tuple[str, ...] = (),
+) -> List[RawArticle]:
     """Fetch published, non-empty articles from the Zendesk Help Center API."""
-    if limit <= 0:
+    if limit <= 0 and not extra_search_queries:
         return []
 
     articles: List[RawArticle] = []
+    seen_ids: set[int] = set()
     skipped_empty_or_draft = 0
 
     next_url: Optional[str] = (
@@ -122,9 +127,14 @@ def fetch_articles(base_url: str, limit: int = 40) -> List[RawArticle]:
                     )
                     continue
 
+                article_id = int(item["id"])
+                if article_id in seen_ids:
+                    continue
+                seen_ids.add(article_id)
+
                 articles.append(
                     RawArticle(
-                        article_id=int(item["id"]),
+                        article_id=article_id,
                         title=(item.get("title") or "Untitled").strip(),
                         html_url=(item.get("html_url") or "").strip(),
                         updated_at=(item.get("updated_at") or "").strip(),
@@ -133,6 +143,32 @@ def fetch_articles(base_url: str, limit: int = 40) -> List[RawArticle]:
                 )
 
             next_url = payload.get("next_page")
+
+        # Optionally supplement with targeted Zendesk Help Center searches
+        search_url = f"{base_url.rstrip('/')}/api/v2/help_center/articles/search.json"
+        for query in extra_search_queries:
+            payload = _get_json_with_retry(
+                session, search_url, params={"query": query, "per_page": 5}
+            )
+            for item in payload.get("results", []):
+                if item.get("draft", False):
+                    continue
+                body_html = (item.get("body") or "").strip()
+                if not body_html:
+                    continue
+                article_id = int(item["id"])
+                if article_id in seen_ids:
+                    continue
+                seen_ids.add(article_id)
+                articles.append(
+                    RawArticle(
+                        article_id=article_id,
+                        title=(item.get("title") or "Untitled").strip(),
+                        html_url=(item.get("html_url") or "").strip(),
+                        updated_at=(item.get("updated_at") or "").strip(),
+                        body_html=body_html,
+                    )
+                )
     finally:
         session.close()
 

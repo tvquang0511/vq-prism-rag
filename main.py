@@ -72,7 +72,11 @@ def run_pipeline(argv: Optional[list[str]] = None) -> int:
         settings.chunk_overlap_tokens,
     )
 
-    raw_articles = fetch_articles(settings.zendesk_base_url, articles_limit)
+    raw_articles = fetch_articles(
+        settings.zendesk_base_url,
+        articles_limit,
+        extra_search_queries=settings.extra_search_queries,
+    )
     if not raw_articles:
         logger.error("No published articles fetched from %s", settings.zendesk_base_url)
         return 1

@@ -14,6 +14,7 @@ env/
 *.key
 
 # Local runtime artifacts
+artifacts/
 data/
 state/
 logs/
