@@ -107,8 +107,8 @@ HTML_PAGE = """<!DOCTYPE html>
       max-width: 860px;
       background: var(--card);
       border: 1px solid var(--border);
-      border-radius: 14px;
-      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
+      border-radius: 0;
+      box-shadow: none;
       overflow: hidden;
     }
     header {
@@ -132,7 +132,7 @@ HTML_PAGE = """<!DOCTYPE html>
       background: var(--accent-soft);
       color: var(--accent);
       padding: 4px 10px;
-      border-radius: 999px;
+      border-radius: 0;
       font-weight: 600;
     }
     .meta {
@@ -149,7 +149,7 @@ HTML_PAGE = """<!DOCTYPE html>
       color: var(--text);
       background: #eaeef2;
       padding: 2px 6px;
-      border-radius: 4px;
+      border-radius: 0;
     }
     .prompt-box {
       padding: 12px 24px;
@@ -170,7 +170,7 @@ HTML_PAGE = """<!DOCTYPE html>
     }
     .msg {
       padding: 14px 16px;
-      border-radius: 12px;
+      border-radius: 0;
       line-height: 1.55;
       font-size: 14.5px;
       max-width: 92%;
@@ -206,7 +206,7 @@ HTML_PAGE = """<!DOCTYPE html>
       flex: 1;
       padding: 11px 14px;
       border: 1px solid var(--border);
-      border-radius: 8px;
+      border-radius: 0;
       font-size: 14px;
     }
     button {
@@ -214,7 +214,7 @@ HTML_PAGE = """<!DOCTYPE html>
       background: var(--accent);
       color: #fff;
       border: none;
-      border-radius: 8px;
+      border-radius: 0;
       font-weight: 600;
       cursor: pointer;
     }
@@ -251,7 +251,8 @@ __SYSTEM_PROMPT__</div>
         .replace(/</g, "&lt;")
         .replace(/>/g, "&gt;")
         .replace(/\\*\\*(.+?)\\*\\*/g, "<strong>$1</strong>")
-        .replace(/(https?:\\/\\/[^\\s)]+)/g, '<a href="$1" target="_blank" rel="noopener">$1</a>');
+        .replace(/\\[([^\\]]+)\\]\\((https?:\\/\\/[^\\s)]+)\\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>')
+        .replace(/(^|[^"'>])(https?:\\/\\/[^\\s)<]+)/g, '$1<a href="$2" target="_blank" rel="noopener">$2</a>');
       const lines = html.split("\\n");
       let out = [];
       let inList = false;
@@ -312,9 +313,14 @@ __SYSTEM_PROMPT__</div>
 
 def run_web_server(bot: OptiBotClient, host: str, port: int) -> None:
     """Serve a lightweight local Playground UI wired to the File Search Store."""
+    display_store = (
+        f"{bot.store_name.rsplit('-', 1)[0]}-****"
+        if "-" in bot.store_name
+        else bot.store_name
+    )
     page_bytes = (
         HTML_PAGE.replace("__MODEL__", bot.model)
-        .replace("__STORE_NAME__", bot.store_name)
+        .replace("__STORE_NAME__", display_store)
         .replace("__SYSTEM_PROMPT__", SYSTEM_PROMPT)
         .encode("utf-8")
     )
