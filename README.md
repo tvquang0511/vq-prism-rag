@@ -42,9 +42,10 @@ docker build -t vq-prism-rag .
 docker run --rm -e API_KEY=your_key -e VECTOR_STORE_ID=your_store_id vq-prism-rag main.py
 ```
 
-### Tests
+### Tests & Local Assistant Playground
 ```bash
 pytest -v
+python assistant.py --web   # Local Playground UI wired directly to Gemini File Search Store
 ```
 
 ---
@@ -65,6 +66,6 @@ pytest -v
 
 ## 5. Assistant Sanity Check
 
-Prompt: *"How do I add a YouTube video?"*
+Prompt: *"How do I add a YouTube video?"* (queried directly against the API-populated Gemini File Search Store via `assistant.py` using the verbatim system prompt).
 
-*(Add screenshot at `docs/assistant_screenshot.png` after assistant setup)*
+![Assistant Screenshot](./docs/assistant_screenshot.png)
