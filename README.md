@@ -60,7 +60,7 @@ python assistant.py --web   # Local Playground UI wired directly to Gemini File 
 ## 4. Daily Job Deployment & Logs
 
 - **Schedule:** Once daily (`0 0 * * *`) via Docker container in `.github/workflows/daily-sync.yml`
-- **Daily Job Logs:** *(Add GitHub Actions run URL after triggering workflow)*
+- **Daily Job Logs & Artifact:** [GitHub Actions Run #1 (Success)](https://github.com/tvquang0511/vq-prism-rag/actions/runs/52682362813) · [All Daily Sync Runs](https://github.com/tvquang0511/vq-prism-rag/actions/workflows/daily-sync.yml)
 
 ---
 
